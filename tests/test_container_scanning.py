@@ -2,10 +2,28 @@ import json
 import unittest
 
 from secscanner2junit import ContainerScanningParser
-from secscanner2junit.config import get_config
+from secscanner2junit.config import Config, Suppression, get_config
 
 
 class TestContainerScanningParser(unittest.TestCase):
+
+    def test_missing_identifiers_keep_the_failure(self):
+        path = "tests/resources/test_container_scanning/test_basic/gl-container-scanning-report.json"
+        finding = get_report(path)["vulnerabilities"][0]
+        finding.pop("name", None)
+        finding["message"] = "Package finding"
+        config = Config([Suppression(type="cve", value="unrelated")])
+
+        for identifiers in ([], None, "missing"):
+            with self.subTest(identifiers=identifiers):
+                if identifiers == "missing":
+                    finding.pop("identifiers")
+                else:
+                    finding["identifiers"] = identifiers
+                parser = ContainerScanningParser({"vulnerabilities": [finding]}, path, config)
+                case = parser.parse()[0].test_cases[0]
+                self.assertTrue(case.name.startswith("Package finding (ID: "))
+                self.assertEqual(case.failures[0]["type"], "Unknown")
 
     def test_basic(self):
         # given:

@@ -51,7 +51,7 @@ class Config:
                 if suppression.id == vulnerability['id']:
                     return True
 
-            for identifier in vulnerability['identifiers']:
+            for identifier in vulnerability.get('identifiers') or []:
                 if suppression.type == identifier['type'] and suppression.value == identifier['value']:
                     return True
 
